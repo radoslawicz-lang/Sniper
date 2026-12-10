@@ -695,16 +695,21 @@ function invBdc(m){const t=S.bdc;for(let i=1;i<t.length;i++)if(m<=t[i][1]){const
 const dialMil=()=>R.pso?[bdc(S.dE),S.dW*TH]:[S.dE,S.dW];
 const UN=()=>R.pso?'tys.':'mil',toU=m=>R.pso?m/TH:m;
 const fovNow=()=>R.fov||350/S.zoom;
+// dług tlenowy po zbyt długim wstrzymaniu oddechu: maks. 7 s ciężkiego łapania powietrza
+// oddech: maks. 20 s wstrzymania, zmęczenie od 9 s, rozmazanie od 12 s; szybki powrót (maks. 3,5 s łapania powietrza)
+const RMAX=3.5,TMAX=20,FAT0=9,HYP0=12;
+function hypoxia(){if(S.breathHold)return Math.min(1,Math.max(0,(S.holdT-HYP0)/(TMAX-HYP0)))*0.85;return Math.min(1,S.recover/RMAX*1.15)}
+function releaseBreath(){if(S.breathHold){S.breathHold=false;if(S.holdT>FAT0)S.recover=Math.min(RMAX,(S.holdT-FAT0)*0.4)}$('breath').classList.remove('on')}
 // każdy stopień powiększenia ponad minimum lunety: +2% drżenia i +2% czułości (5→25×: +40%, 1→6×: +10%)
 const zMul=()=>1+0.02*Math.max(0,S.zoom-(R.zmin||S.zoom));
 const lockT=()=>R.lock||(R.semi?0.7:1.6);
 const lvMul=()=>({easy:.6,real:1,hard:1.6}[cfg.lvl]||1)*(cfg.lvl==='hard'?1+0.09*S.stats.n:1);
 // ===== DRŻENIE (w milach – luneta powiększa je jak cel) =====
 function sway(t,dt){
-  if(S.breathHold){S.holdT+=dt;if(S.holdT>11){S.breathHold=false;S.recover=4;$('breath').classList.remove('on')}}
+  if(S.breathHold){S.holdT+=dt;if(S.holdT>TMAX){S.breathHold=false;S.recover=RMAX;$('breath').classList.remove('on')}}
   else{S.holdT=Math.max(0,S.holdT-dt*2);S.recover=Math.max(0,S.recover-dt)}
   const holdFade=S.breathHold?Math.max(0,1-S.holdT/0.9):1;
-  const fatigue=S.breathHold?1+Math.max(0,S.holdT-5)*0.55:1+S.recover*0.25;
+  const fatigue=S.breathHold?1+Math.max(0,S.holdT-FAT0)*0.3:1+S.recover*0.5;
   const LV=lvMul();
   const bAmp=0.45*LV*holdFade*(1+S.recover*0.2),ph=t*2*Math.PI/4.2;
   let y=bAmp*Math.sin(ph),x=bAmp*0.3*Math.sin(ph*0.5+1);
@@ -712,6 +717,9 @@ function sway(t,dt){
   x+=nA*(vn(t*0.9+11)+0.5*vn(t*2.3+40));y+=nA*(vn(t*0.8+77)+0.5*vn(t*2.1+5));
   const hb=(t*72/60)%1;y+=0.05*LV*fatigue*Math.exp(-hb*14)*Math.sin(hb*40);
   x+=0.02*LV*fatigue*vn(t*9+3);y+=0.02*LV*fatigue*vn(t*9.5+8);
+  if(!S.breathHold&&S.recover>0){// łapanie powietrza: szybkie, głębokie oddechy i szarpnięcia celownika
+    const pa=2.2*LV*Math.min(1,S.recover/RMAX);
+    y+=pa*Math.sin(t*2*Math.PI/1.15)+0.6*pa*vn(t*2.7+19);x+=0.5*pa*Math.sin(t*2*Math.PI/2.3+1)+0.5*pa*vn(t*2.2+71)}
   const zm=zMul();return [x*zm,y*zm];
 }
 function recoil(t){const d=t-S.lastShot;if(d<0||d>2.5)return [0,0];const K=R.recoil;
@@ -926,6 +934,7 @@ function draw(t,dt){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);
   const ds=t-S.lastShot;if(ds>=0&&ds<0.3){const a=(1-ds/0.3)*R.recoil*2.2;ctx.translate((Math.random()-.5)*a,(Math.random()-.5)*a)}
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,SC.r,0,7);ctx.clip();
+  const hx=hypoxia();if(hx>0.01)ctx.filter=`blur(${(hx*5).toFixed(2)}px)`;
   const L=cx-SC.r,Rr=cx+SC.r,T=cy-SC.r,B=cy+SC.r,hy=Y(-e0);
   let g=ctx.createLinearGradient(0,T,0,hy);g.addColorStop(0,'#7fa6c9');g.addColorStop(1,rgb(SKY));ctx.fillStyle=g;ctx.fillRect(L,T,2*SC.r,Math.max(0,hy-T)+1);
   const ridge=(d,base,amp,sc,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(L,B);for(let px=L;px<=Rr+4;px+=4){const az=camAz+(px-SC.x)/k,lat=az*d/1000;ctx.lineTo(px,Y(elAt(base+amp*(0.6*vn(lat*sc)+0.4*vn(lat*sc*3.1+9)+0.15*vn(lat*sc*11)),d)))}ctx.lineTo(Rr,B);ctx.fill()};
@@ -959,11 +968,24 @@ function draw(t,dt){
     ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(SC.x-SC.r,SC.y);ctx.lineTo(SC.x+SC.r,SC.y);ctx.moveTo(SC.x,SC.y-SC.r);ctx.lineTo(SC.x,SC.y+SC.r);ctx.stroke();
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(SC.x-62,SC.y-SC.r*0.78,124,24);ctx.fillStyle='#ffd2ad';ctx.font='600 15px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText('WIDOK SPOTTERA',SC.x,SC.y-SC.r*0.78+17)}
   else drawReticle(cx,cy,k,SC.r);
+  ctx.filter='none';
+  if(hx>0.01){// widzenie tunelowe i ciemnienie, pulsujące z tętnem
+    const pul=0.9+0.1*Math.sin(t*2*Math.PI*1.7),gd=ctx.createRadialGradient(cx,cy,SC.r*Math.max(0.05,0.75-0.6*hx),cx,cy,SC.r*(1-0.15*hx));
+    gd.addColorStop(0,`rgba(0,0,0,${(0.45*hx*pul).toFixed(3)})`);gd.addColorStop(1,`rgba(0,0,0,${Math.min(0.98,0.6+0.4*hx).toFixed(3)})`);
+    ctx.fillStyle=gd;ctx.fillRect(cx-SC.r,cy-SC.r,2*SC.r,2*SC.r)}
   ctx.restore();
   // obudowa okularu
   ctx.strokeStyle='#1c1d1f';ctx.lineWidth=10;ctx.beginPath();ctx.arc(cx,cy,SC.r+4,0,7);ctx.stroke();ctx.strokeStyle='#2c2e31';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,SC.r+9,0,7);ctx.stroke();
-  if(S.breathHold||S.holdT>0){const f=Math.min(1,S.holdT/11);ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(SC.x-60,SC.y+SC.r+12,120,5);ctx.fillStyle=f>.5?'#ff5a4a':'#8cc8e6';ctx.fillRect(SC.x-60,SC.y+SC.r+12,120*(1-f),5)}
-  $('fire').disabled=!!S.inFlight||!!S.pend||S.left<=0||t-S.lastShot<lockT();
+  {// pasek oddechu: duży, z opisem; niebieski → pomarańczowy (zmęczenie) → czerwony (brak tlenu); po wydechu czerwony „łapanie powietrza”
+    const rec=!S.breathHold&&S.recover>0,show=rec||S.breathHold||S.holdT>0.05;
+    if(show){const W2=Math.min(SC.r*1.5,300),H2=14,x0=SC.x-W2/2,y0=SC.y+SC.r+16;
+      const f=rec?S.recover/RMAX:Math.max(0,1-S.holdT/TMAX),col=rec?'#ff3b2f':S.holdT>=HYP0?'#ff3b2f':S.holdT>=FAT0?'#ffa31a':'#4fc3f7';
+      ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x0-3,y0-3,W2+6,H2+6);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x0,y0,W2,H2);
+      ctx.fillStyle=col;ctx.fillRect(x0,y0,W2*f,H2);
+      if(!rec)for(const m of [FAT0,HYP0]){ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(x0+W2*(1-m/TMAX)-1,y0-3,2,H2+6)}
+      ctx.font='600 15px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle=col;
+      ctx.fillText(rec?'Łapanie powietrza…':S.breathHold?`Wstrzymany oddech ${fmt(S.holdT,0)} / ${TMAX} s`:'Oddech wraca',SC.x,y0+H2+18)}}
+  $('breath').style.opacity=(!S.breathHold&&S.recover>0)?.45:1;$('fire').disabled=!!S.inFlight||!!S.pend||S.left<=0||t-S.lastShot<lockT();
 }
 let last=performance.now()/1000;
 function loop(){const t=performance.now()/1000,dt=Math.min(0.05,t-last);last=t;if(R&&!$('game').classList.contains('hidden')){draw(t,dt);drawWind(t)}requestAnimationFrame(loop)}
@@ -986,7 +1008,7 @@ for(const [id,get,set] of [['eDrum',()=>S.dE,setE],['wDrum',()=>S.dW,setW]]){con
   c.addEventListener('pointerup',()=>st=null);c.addEventListener('pointercancel',()=>st=null)}
 const bh=$('breath');
 bh.addEventListener('pointerdown',e=>{e.preventDefault();if(S.recover>0)return;S.breathHold=true;bh.classList.add('on')});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>bh.addEventListener(ev,()=>{if(S.breathHold){S.breathHold=false;if(S.holdT>5)S.recover=Math.min(4,(S.holdT-5)*0.8)}bh.classList.remove('on')}));
+['pointerup','pointerleave','pointercancel'].forEach(ev=>bh.addEventListener(ev,releaseBreath));
 // wibracja przy strzale (Android; iPhone nie obsługuje Vibration API) – siła zależna od odrzutu karabinu
 const shotSig=()=>[S.lastShot,!!S.inFlight,S.left,S.stats&&S.stats.n].join('|');
 // Android: Vibration API; iPhone (iOS 18+): stuknięcie przełącznika <input switch> daje krótki impuls haptyczny
@@ -1023,7 +1045,7 @@ addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
   if(e.code==='KeyB'&&!e.repeat&&!S.recover){S.breathHold=true;bh.classList.add('on')}});
-addEventListener('keyup',e=>{if(e.code==='KeyB'&&R){S.breathHold=false;bh.classList.remove('on')}});
+addEventListener('keyup',e=>{if(e.code==='KeyB'&&R)releaseBreath()});
 // przeciąganie po obrazie = obrót karabinu (odkładanie poprawki na siatce)
 let drag=null;
 cv.addEventListener('pointerdown',e=>{if(GY.ok!=='no')return;// palcem tylko gdy żyroskop niedostępny
