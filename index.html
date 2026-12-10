@@ -705,7 +705,7 @@ function breakShot(t){
   const v0=A.v0+A.ts*(W.T-15)+gauss()*3;
   const dm=dialMil();
   const r=impact(dm[0],dm[1],{v0,windFn:windFnAt(t),de:gauss()*R.disp/1000,dw:gauss()*R.disp/1000,sample:1});
-  S.lastShot=t;S.rdir=Math.random()<.5?-1:1;S.stats.n++;shotSound();
+  S.lastShot=t;S.rdir=Math.random()<.5?-1:1;S.stats.n++;shotSound();if(navigator.vibrate)buzz(Math.round(35+R.recoil*28));
   // po odrzucie karabin nie wraca idealnie w to samo miejsce
   const K=R.recoil/3;S.az+=gauss()*0.12*K*LV;S.el+=(0.04+Math.random()*0.14)*K*LV;
   if(!r){S.inFlight={t0:t,res:null};return}
@@ -953,19 +953,33 @@ bh.addEventListener('pointerdown',e=>{e.preventDefault();if(S.recover>0)return;S
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>bh.addEventListener(ev,()=>{if(S.breathHold){S.breathHold=false;if(S.holdT>5)S.recover=Math.min(4,(S.holdT-5)*0.8)}bh.classList.remove('on')}));
 // wibracja przy strzale (Android; iPhone nie obsługuje Vibration API) – siła zależna od odrzutu karabinu
 const shotSig=()=>[S.lastShot,!!S.inFlight,S.left,S.stats&&S.stats.n].join('|');
-function fireV(t){const b=shotSig();fire(t);if(shotSig()!==b){try{if(navigator.vibrate)navigator.vibrate(Math.round(35+R.recoil*28))}catch(e){}}}
+// Android: Vibration API; iPhone (iOS 18+): stuknięcie przełącznika <input switch> daje krótki impuls haptyczny
+let HAP=null;
+function buzz(ms){try{if(navigator.vibrate&&navigator.vibrate(ms))return}catch(e){}
+  try{if(!HAP){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);HAP=l}HAP.click()}catch(e){}}
+function fireV(t){const b=S.pend;fire(t);if(!navigator.vibrate&&!b&&S.pend)buzz(0)}// iPhone: impuls musi paść w geście użytkownika
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fireV(performance.now()/1000)});
 // celowanie telefonem: całkowanie prędkości obrotu z żyroskopu (devicemotion), z uwzględnieniem orientacji ekranu
-const GY={on:false,last:0,seen:0};
-function gyroStart(){GY.on=+cfg.gyro>0;GY.seen=0;GY.last=0;if(!GY.on)return;
-  try{const D=window.DeviceMotionEvent;if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(e){}
-  setTimeout(()=>{if(GY.on&&!GY.seen)toast('Celowanie telefonem niedostępne: przeglądarka albo okno podglądu nie udostępnia żyroskopu. Zadziała na samodzielnej stronie gry.')},2500)}
-addEventListener('devicemotion',e=>{const r=e.rotationRate;if(!GY.on||!r||r.beta==null||r.gamma==null)return;GY.seen=1;
-  const now=e.timeStamp||performance.now(),dt=GY.last?Math.min(.1,(now-GY.last)/1000):0;GY.last=now;
-  if(!dt||!R||$('game').classList.contains('hidden'))return;
+// celowanie telefonem: orientacja telefonu względem pozycji odniesienia (kwaterniony, działa w każdym ułożeniu:
+// płasko, na skos, pionowo, poziomo). Pozycja odniesienia = chwila wejścia na stanowisko albo przycisk „Środek”.
+const GY={on:false,seen:0,ref:null,fp:0,fy:0};
+function gyroStart(){GY.on=+cfg.gyro>0;GY.seen=0;GY.ref=null;if(!GY.on)return;
+  for(const D of [window.DeviceOrientationEvent,window.DeviceMotionEvent])try{if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(e){}
+  setTimeout(()=>{if(GY.on&&!GY.seen)toast('Celowanie telefonem niedostępne: przeglądarka albo okno podglądu nie udostępnia czujników ruchu. Zadziała na samodzielnej stronie gry.')},2500)}
+const qMul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const qAx=(ax,deg)=>{const h=deg*Math.PI/360,s=Math.sin(h);return [Math.cos(h),ax===0?s:0,ax===1?s:0,ax===2?s:0]};
+addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=1;
+  if(!R||$('game').classList.contains('hidden'))return;
+  const q=qMul(qMul(qAx(2,e.alpha||0),qAx(0,e.beta)),qAx(1,e.gamma||0));
+  if(!GY.ref){GY.ref=q;GY.fp=0;GY.fy=0;return}
+  const r=GY.ref;let d=qMul([r[0],-r[1],-r[2],-r[3]],q);if(d[0]<0)d=d.map(v=>-v);
+  const w=Math.min(1,d[0]),sn=Math.sqrt(1-w*w),f=sn>1e-6?2*Math.acos(w)*180/Math.PI/sn:0;// obrót w stopniach, osie telefonu z chwili odniesienia
+  const rx=d[1]*f,ry=d[2]*f;
   const th=(((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
-  const pitch=r.beta*c-r.gamma*s,yaw=r.beta*s+r.gamma*c,k=17.7778*(+cfg.gyro)*dt;
-  S.az-=yaw*k;S.el+=pitch*k});
+  const p=rx*c-ry*s,y=rx*s+ry*c,pp=GY.fp,py=GY.fy;
+  GY.fp+=(p-GY.fp)*.4;GY.fy+=(y-GY.fy)*.4;// lekkie wygładzenie szumu czujnika
+  const k=17.7778*(+cfg.gyro)*2*Math.min(1,4/S.zoom);// stopnie telefonu → tysięczne celownika
+  S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
   if(e.code==='KeyB'&&!e.repeat&&!S.recover){S.breathHold=true;bh.classList.add('on')}});
@@ -978,7 +992,7 @@ cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercance
 $('spot').addEventListener('click',()=>$('spot').classList.add('hidden'));
 function updSpotBtn(){const b=$('bSpot');b.setAttribute('aria-pressed',cfg.spot);b.textContent='Spotter: '+(cfg.spot?'wł.':'wył.')}
 $('bSpot').addEventListener('click',()=>{cfg.spot=!cfg.spot;save();updSpotBtn();if(!cfg.spot)$('spot').classList.add('hidden')});updSpotBtn();
-$('bCenter').addEventListener('click',()=>{S.az=0;S.el=0});
+$('bCenter').addEventListener('click',()=>{S.az=0;S.el=0;GY.ref=null});
 $('bNew').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sNew').addEventListener('click',newTarget);$('bEnd').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sMenu').addEventListener('click',goMenu);
 $('bSol').addEventListener('click',solution);$('sClose').addEventListener('click',()=>$('sol').classList.add('hidden'));
 $('bMenu').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});
