@@ -57,7 +57,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .note{color:var(--dim);font-size:13px;margin-top:14px;max-width:640px}
 </style>
 <section id="menu">
-  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 16:10</p>
+  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 16:15</p>
   <p class="sub">Strzelanie długodystansowe z dwójnogu. Wybierz karabin, amunicję i siatkę, odczytaj warunki, nastaw bębny albo weź poprawkę na siatce i złap moment strzału.</p>
   <div class="rifles" id="rifles"></div>
   <div class="rnav"><button id="rPrev" aria-label="Poprzedni karabin">‹</button><span id="rDots"></span><button id="rNext" aria-label="Następny karabin">›</button></div>
@@ -541,7 +541,7 @@ segSet('retSeg','ret');segSet('lvlSeg','lvl');segSet('distSeg','dist');segSet('w
 if(cfg.gyro!=='0'&&cfg.gyro!=='on')cfg.gyro='on';if(!(cfg.gs>=0&&cfg.gs<=100))cfg.gs=50;
 const gyroMul=()=>Math.pow(2,(cfg.gs-50)/12.5);
 const gyroK=()=>cfg.gyro==='on'?0.25*gyroMul():0;
-function gsLab(){$('tGs').value=cfg.gs;$('tGsv').textContent='×'+fmt(gyroMul(),2);$('gyroSl').classList.toggle('hidden',cfg.gyro!=='on')}
+function gsLab(){$('tGs').value=cfg.gs;$('tGsv').textContent='×'+fmt(gyroMul(),2);$('gyroSl').style.opacity=cfg.gyro==='on'?1:.5}
 $('tGs').addEventListener('input',e=>{cfg.gs=+e.target.value;gsLab()});
 $('go').addEventListener('click',()=>{if(!RIFLES.some(r=>r.id===cfg.rifle)){cfg.rifle=RIFLES[0].id;cfg.ammo=0}save();initAudio();gyroStart();startGame()});
 
