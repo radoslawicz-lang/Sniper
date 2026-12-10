@@ -57,7 +57,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .note{color:var(--dim);font-size:13px;margin-top:14px;max-width:640px}
 </style>
 <section id="menu">
-  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 15:50</p>
+  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 16:10</p>
   <p class="sub">Strzelanie długodystansowe z dwójnogu. Wybierz karabin, amunicję i siatkę, odczytaj warunki, nastaw bębny albo weź poprawkę na siatce i złap moment strzału.</p>
   <div class="rifles" id="rifles"></div>
   <div class="rnav"><button id="rPrev" aria-label="Poprzedni karabin">‹</button><span id="rDots"></span><button id="rNext" aria-label="Następny karabin">›</button></div>
@@ -76,7 +76,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
       <div class="sl"><span>Wilgotność</span><input type="range" id="tH" min="0" max="100" step="5"><b id="tHv"></b></div>
     </div>
     <div><label>Odległość do celu</label><div class="seg" id="distSeg"><button data-v="show">Podana</button><button data-v="hide">Szacuj z siatki</button></div></div>
-    <div><label>Celowanie telefonem (żyroskop)</label><div class="seg" id="gyroSeg"><button data-v="0">Wył.</button><button data-v="0.25">Niska czułość</button><button data-v="0.5">Średnia</button><button data-v="1">Wysoka</button></div></div>
+    <div><label>Celowanie telefonem (żyroskop)</label><div class="seg" id="gyroSeg"><button data-v="0">Wył.</button><button data-v="on">Wł.</button></div><div class="sl" id="gyroSl" style="margin-top:8px"><span>Czułość</span><input type="range" id="tGs" min="0" max="100" step="1" aria-label="Czułość celowania telefonem"><b id="tGsv"></b></div></div>
     <div><label>Wiatr</label><div class="seg" id="windSeg"><button data-v="num">Prędkość w m/s</button><button data-v="flag">Tylko flagi</button></div></div>
   </div>
   <button id="go">Na stanowisko</button>
@@ -311,7 +311,7 @@ const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u
 function hash(i){const s=Math.sin(i*127.1+311.7)*43758.5453;return (s-Math.floor(s))*2-1}
 function vn(x){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return hash(i)*(1-u)+hash(i+1)*u}
 let store={};try{store=JSON.parse(localStorage.getItem('luneta')||'{}')}catch(e){}
-const cfg=Object.assign({gyro:'0',rifle:'r700',ammo:0,dist:'show',wind:'num',ret:'mildot',mode:'rand',lvl:'real',spot:true,tr:{D:600,ws:3,wd:3,g:1,T:15,A:200,H:60}},store);
+const cfg=Object.assign({gyro:'0',gs:50,rifle:'r700',ammo:0,dist:'show',wind:'num',ret:'mildot',mode:'rand',lvl:'real',spot:true,tr:{D:600,ws:3,wd:3,g:1,T:15,A:200,H:60}},store);
 function save(){try{localStorage.setItem('luneta',JSON.stringify(cfg))}catch(e){}}
 
 // ===== RYSUNKI BRONI (SVG, wymiary w mm wg zdjęć i danych producentów) =====
@@ -516,7 +516,7 @@ function renderMenu(){
   if(cfg.ammo>=r.ammo.length)cfg.ammo=0;
   $('ammoSeg').innerHTML=r.ammo.map((a,i)=>`<button data-i="${i}" aria-pressed="${i===cfg.ammo}">${a.n}<br><small style="color:var(--dim)">V0 ${a.v0} m/s · BC G7 ${String(a.bc).replace('.',',')}</small></button>`).join('');
   $('retSeg').innerHTML=r.pso?`<div style="display:flex;align-items:center;gap:12px;color:var(--dim);font-size:15px">${reticleIcon('pso')}<span>Siatka PSO-1 – stała, jak w oryginale. Bęben elewacji nastawia odległość (1–10 = 100–1000 m), bęben boczny w tysięcznych.</span></div>`:RETS.map(t=>`<button data-v="${t.id}" aria-pressed="${t.id===cfg.ret}">${reticleIcon(t.id)}${t.n}</button>`).join('');
-  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl',gyroSeg:'gyro'};
+  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl',gyroSeg:'gyro'};gsLab();
   for(const s in map)for(const b of $(s).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[map[s]]);
   $('train').classList.toggle('hidden',cfg.mode!=='train');
   const tr=cfg.tr;$('tD').max=r.maxD;tr.D=Math.min(tr.D,r.maxD);
@@ -537,6 +537,12 @@ $('rifles').addEventListener('click',e=>{const b=e.target.closest('.rc');if(b)se
 $('ammoSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.ammo=+b.dataset.i;renderMenu()});
 const segSet=(id,key)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=b.dataset.v;renderMenu()});
 segSet('retSeg','ret');segSet('lvlSeg','lvl');segSet('distSeg','dist');segSet('windSeg','wind');segSet('modeSeg','mode');segSet('gyroSeg','gyro');
+// czułość celowania telefonem: suwak 0–100, środek (50) = dawna „Niska”, skala logarytmiczna ×1/16 … ×16
+if(cfg.gyro!=='0'&&cfg.gyro!=='on')cfg.gyro='on';if(!(cfg.gs>=0&&cfg.gs<=100))cfg.gs=50;
+const gyroMul=()=>Math.pow(2,(cfg.gs-50)/12.5);
+const gyroK=()=>cfg.gyro==='on'?0.25*gyroMul():0;
+function gsLab(){$('tGs').value=cfg.gs;$('tGsv').textContent='×'+fmt(gyroMul(),2);$('gyroSl').classList.toggle('hidden',cfg.gyro!=='on')}
+$('tGs').addEventListener('input',e=>{cfg.gs=+e.target.value;gsLab()});
 $('go').addEventListener('click',()=>{if(!RIFLES.some(r=>r.id===cfg.rifle)){cfg.rifle=RIFLES[0].id;cfg.ammo=0}save();initAudio();gyroStart();startGame()});
 
 // ===== STAN GRY =====
@@ -963,7 +969,7 @@ $('fire').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fire
 // celowanie telefonem: orientacja telefonu względem pozycji odniesienia (kwaterniony, działa w każdym ułożeniu:
 // płasko, na skos, pionowo, poziomo). Pozycja odniesienia = chwila wejścia na stanowisko albo przycisk „Środek”.
 const GY={on:false,seen:0,ref:null,fp:0,fy:0};
-function gyroStart(){GY.on=+cfg.gyro>0;GY.seen=0;GY.ref=null;if(!GY.on)return;
+function gyroStart(){GY.on=cfg.gyro==='on';GY.seen=0;GY.ref=null;if(!GY.on)return;
   for(const D of [window.DeviceOrientationEvent,window.DeviceMotionEvent])try{if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(e){}
   setTimeout(()=>{if(GY.on&&!GY.seen)toast('Celowanie telefonem niedostępne: przeglądarka albo okno podglądu nie udostępnia czujników ruchu. Zadziała na samodzielnej stronie gry.')},2500)}
 const qMul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
@@ -978,7 +984,7 @@ addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=
   const th=(((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
   const p=rx*c-ry*s,y=rx*s+ry*c,pp=GY.fp,py=GY.fy;
   GY.fp+=(p-GY.fp)*.12;GY.fy+=(y-GY.fy)*.12;// mocniejsze wygładzenie szumu czujnika i drżenia ręki
-  const k=17.7778*(+cfg.gyro)*0.25*Math.min(1,2/S.zoom);// stopnie telefonu → tysięczne celownika
+  const k=17.7778*gyroK()*0.25*Math.min(1,2/S.zoom);// stopnie telefonu → tysięczne celownika
   S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
