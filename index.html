@@ -76,7 +76,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
       <div class="sl"><span>Wilgotność</span><input type="range" id="tH" min="0" max="100" step="5"><b id="tHv"></b></div>
     </div>
     <div id="distRow"><label>Odległość do celu</label><div class="seg" id="distSeg"><button data-v="show">Podana</button><button data-v="hide">Szacuj z siatki</button></div></div>
-    <div><label>Celowanie telefonem (żyroskop)</label><div class="seg" id="gyroSeg"><button data-v="0">Wył.</button><button data-v="on">Wł.</button></div><div class="sl" id="gyroSl" style="margin-top:8px"><span>Czułość</span><input type="range" id="tGs" min="0" max="100" step="1" aria-label="Czułość celowania telefonem"><b id="tGsv"></b></div></div>
+    <div><label>Celowanie ruchem telefonu (żyroskop)</label><div id="gyroInfo" style="color:var(--dim);font-size:14px">Lunetą sterujesz, obracając telefon. Gdy telefon albo przeglądarka nie udostępnia czujników ruchu, gra przełączy się na przesuwanie palcem.</div><div class="sl" id="gyroSl" style="margin-top:8px"><span>Czułość</span><input type="range" id="tGs" min="0" max="100" step="1" aria-label="Czułość celowania telefonem"><b id="tGsv"></b></div></div>
     <div id="windRow"><label>Wiatr</label><div class="seg" id="windSeg"><button data-v="num">Prędkość w m/s</button><button data-v="flag">Tylko flagi</button></div></div>
   </div>
   <button id="go">Na stanowisko</button>
@@ -539,7 +539,7 @@ function renderMenu(){
   if(cfg.ammo>=r.ammo.length)cfg.ammo=0;
   $('ammoSeg').innerHTML=r.ammo.map((a,i)=>`<button data-i="${i}" aria-pressed="${i===cfg.ammo}">${a.n}<br><small style="color:var(--dim)">V0 ${a.v0} m/s · BC G7 ${String(a.bc).replace('.',',')}</small></button>`).join('');
   $('retSeg').innerHTML=r.pso?`<div style="display:flex;align-items:center;gap:12px;color:var(--dim);font-size:15px">${reticleIcon('pso')}<span>Siatka PSO-1 – stała, jak w oryginale. Bęben elewacji nastawia odległość (1–10 = 100–1000 m), bęben boczny w tysięcznych.</span></div>`:RETS.map(t=>`<button data-v="${t.id}" aria-pressed="${t.id===cfg.ret}">${reticleIcon(t.id)}${t.n}</button>`).join('');
-  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl',gyroSeg:'gyro'};gsLab();recLine();
+  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl'};gsLab();recLine();
   for(const s in map)for(const b of $(s).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[map[s]]);
   $('train').classList.toggle('hidden',cfg.mode!=='train');
   const tr=cfg.tr;$('tD').max=r.maxD;tr.D=Math.min(tr.D,r.maxD);
@@ -559,9 +559,9 @@ for(const [k,id] of [['D','tD'],['ws','tWs'],['wd','tWd'],['g','tG'],['T','tT'],
 $('rifles').addEventListener('click',e=>{const b=e.target.closest('.rc');if(b)selectRifle(b.dataset.id,true)});
 $('ammoSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.ammo=+b.dataset.i;renderMenu()});
 const segSet=(id,key)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=b.dataset.v;renderMenu()});
-segSet('retSeg','ret');segSet('lvlSeg','lvl');segSet('distSeg','dist');segSet('windSeg','wind');segSet('modeSeg','mode');segSet('gyroSeg','gyro');
+segSet('retSeg','ret');segSet('lvlSeg','lvl');segSet('distSeg','dist');segSet('windSeg','wind');segSet('modeSeg','mode');
 // czułość celowania telefonem: suwak 0–100, środek (50) = dawna „Niska”, skala logarytmiczna ×1/16 … ×16
-if(cfg.gyro!=='0'&&cfg.gyro!=='on')cfg.gyro='on';if(!(cfg.gs>=0&&cfg.gs<=100))cfg.gs=50;
+cfg.gyro='on';/* celowanie telefonem zawsze włączone; palec tylko gdy czujniki są niedostępne */if(!(cfg.gs>=0&&cfg.gs<=100))cfg.gs=50;
 const gyroMul=()=>Math.pow(2,(cfg.gs-50)/12.5);
 const gyroK=()=>cfg.gyro==='on'?0.25*gyroMul():0;
 function gsLab(){$('tGs').value=cfg.gs;$('tGsv').textContent='×'+fmt(gyroMul(),2);$('gyroSl').style.opacity=cfg.gyro==='on'?1:.5}
@@ -998,13 +998,17 @@ $('fire').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fire
 // celowanie telefonem: całkowanie prędkości obrotu z żyroskopu (devicemotion), z uwzględnieniem orientacji ekranu
 // celowanie telefonem: orientacja telefonu względem pozycji odniesienia (kwaterniony, działa w każdym ułożeniu:
 // płasko, na skos, pionowo, poziomo). Pozycja odniesienia = chwila wejścia na stanowisko albo przycisk „Środek”.
-const GY={on:false,seen:0,ref:null,fp:0,fy:0};
-function gyroStart(){GY.on=cfg.gyro==='on';GY.seen=0;GY.ref=null;if(!GY.on)return;
+const GY={on:false,seen:0,ref:null,fp:0,fy:0,ok:'wait'};// ok: wait | yes | no (no = celowanie palcem)
+function gyroNo(why){if(GY.ok==='yes')return;GY.ok='no';toast(why+' Celujesz przesuwając lunetę palcem.')}
+function gyroStart(){GY.on=true;GY.seen=0;GY.ref=null;if(GY.ok!=='yes')GY.ok='wait';
+  if(!('DeviceOrientationEvent' in window)){gyroNo('Ten telefon albo przeglądarka nie ma czujników ruchu.');return}
+  // iPhone: zgoda na czujniki musi paść w geście użytkownika (kliknięcie „Na stanowisko”)
   for(const D of [window.DeviceOrientationEvent,window.DeviceMotionEvent])try{if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(e){}
-  setTimeout(()=>{if(GY.on&&!GY.seen)toast('Celowanie telefonem niedostępne: przeglądarka albo okno podglądu nie udostępnia czujników ruchu. Zadziała na samodzielnej stronie gry.')},2500)}
+  // rozstrzyga tylko to, czy dane z czujników naprawdę przychodzą (odpowiedź na zapytanie o zgodę bywa myląca)
+  setTimeout(()=>{if(!GY.seen)gyroNo('Czujniki ruchu są niedostępne albo zablokowane (przeglądarka lub okno podglądu ich nie udostępnia).')},2500)}
 const qMul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
 const qAx=(ax,deg)=>{const h=deg*Math.PI/360,s=Math.sin(h);return [Math.cos(h),ax===0?s:0,ax===1?s:0,ax===2?s:0]};
-addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=1;
+addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=1;if(GY.ok==='no'){drag=null;const t=$('toast');if(t)t.remove();toast('Czujniki ruchu działają – celujesz ruchem telefonu.')}GY.ok='yes';
   if(!R||$('game').classList.contains('hidden'))return;
   const q=qMul(qMul(qAx(2,e.alpha||0),qAx(0,e.beta)),qAx(1,e.gamma||0));
   if(!GY.ref){GY.ref=q;GY.fp=0;GY.fy=0;return}
@@ -1022,8 +1026,9 @@ addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))ret
 addEventListener('keyup',e=>{if(e.code==='KeyB'&&R){S.breathHold=false;bh.classList.remove('on')}});
 // przeciąganie po obrazie = obrót karabinu (odkładanie poprawki na siatce)
 let drag=null;
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az:S.az,el:S.el};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const k=2*SC.r/fovNow(),m=0.5*zMul();S.az=drag.az+(e.clientX-drag.x)/k*m;S.el=drag.el-(e.clientY-drag.y)/k*m});
+cv.addEventListener('pointerdown',e=>{if(GY.ok!=='no')return;// palcem tylko gdy żyroskop niedostępny
+  drag={x:e.clientX,y:e.clientY,az:S.az,el:S.el};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag||GY.ok!=='no')return;const k=2*SC.r/fovNow(),m=0.5*zMul();S.az=drag.az+(e.clientX-drag.x)/k*m;S.el=drag.el-(e.clientY-drag.y)/k*m});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
 $('spot').addEventListener('click',()=>$('spot').classList.add('hidden'));
 function updSpotBtn(){const b=$('bSpot');b.setAttribute('aria-pressed',cfg.spot);b.textContent='Spotter: '+(cfg.spot?'wł.':'wył.')}
