@@ -695,6 +695,8 @@ function invBdc(m){const t=S.bdc;for(let i=1;i<t.length;i++)if(m<=t[i][1]){const
 const dialMil=()=>R.pso?[bdc(S.dE),S.dW*TH]:[S.dE,S.dW];
 const UN=()=>R.pso?'tys.':'mil',toU=m=>R.pso?m/TH:m;
 const fovNow=()=>R.fov||350/S.zoom;
+// każdy stopień powiększenia ponad minimum lunety: +2% drżenia i +2% czułości (5→25×: +40%, 1→6×: +10%)
+const zMul=()=>1+0.02*Math.max(0,S.zoom-(R.zmin||S.zoom));
 const lockT=()=>R.lock||(R.semi?0.7:1.6);
 const lvMul=()=>({easy:.6,real:1,hard:1.6}[cfg.lvl]||1)*(cfg.lvl==='hard'?1+0.09*S.stats.n:1);
 // ===== DRŻENIE (w milach – luneta powiększa je jak cel) =====
@@ -710,7 +712,7 @@ function sway(t,dt){
   x+=nA*(vn(t*0.9+11)+0.5*vn(t*2.3+40));y+=nA*(vn(t*0.8+77)+0.5*vn(t*2.1+5));
   const hb=(t*72/60)%1;y+=0.05*LV*fatigue*Math.exp(-hb*14)*Math.sin(hb*40);
   x+=0.02*LV*fatigue*vn(t*9+3);y+=0.02*LV*fatigue*vn(t*9.5+8);
-  return [x,y];
+  const zm=zMul();return [x*zm,y*zm];
 }
 function recoil(t){const d=t-S.lastShot;if(d<0||d>2.5)return [0,0];const K=R.recoil;
   const up=K*(1-Math.exp(-d/0.012))*Math.exp(-d/0.2)-0.22*K*Math.sin(2*Math.PI*2.6*d)*Math.exp(-d/0.4)*(1-Math.exp(-d/0.05));
@@ -1012,7 +1014,7 @@ addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=
   const th=(((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
   const p=rx*c-ry*s,y=rx*s+ry*c,pp=GY.fp,py=GY.fy;
   GY.fp+=(p-GY.fp)*.12;GY.fy+=(y-GY.fy)*.12;// mocniejsze wygładzenie szumu czujnika i drżenia ręki
-  const k=17.7778*gyroK()*0.25*Math.min(1,2/S.zoom);// stopnie telefonu → tysięczne celownika
+  const k=17.7778*gyroK()*0.25*Math.min(1,2/S.zoom)*zMul();// stopnie telefonu → tysięczne celownika
   S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
@@ -1021,7 +1023,7 @@ addEventListener('keyup',e=>{if(e.code==='KeyB'&&R){S.breathHold=false;bh.classL
 // przeciąganie po obrazie = obrót karabinu (odkładanie poprawki na siatce)
 let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az:S.az,el:S.el};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const k=2*SC.r/fovNow();S.az=drag.az+(e.clientX-drag.x)/k*0.5;S.el=drag.el-(e.clientY-drag.y)/k*0.5});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const k=2*SC.r/fovNow(),m=0.5*zMul();S.az=drag.az+(e.clientX-drag.x)/k*m;S.el=drag.el-(e.clientY-drag.y)/k*m});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
 $('spot').addEventListener('click',()=>$('spot').classList.add('hidden'));
 function updSpotBtn(){const b=$('bSpot');b.setAttribute('aria-pressed',cfg.spot);b.textContent='Spotter: '+(cfg.spot?'wł.':'wył.')}
