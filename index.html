@@ -57,7 +57,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .note{color:var(--dim);font-size:13px;margin-top:14px;max-width:640px}
 </style>
 <section id="menu">
-  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 16:15</p>
+  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 17:20</p>
   <p class="sub">Strzelanie długodystansowe z dwójnogu. Wybierz karabin, amunicję i siatkę, odczytaj warunki, nastaw bębny albo weź poprawkę na siatce i złap moment strzału.</p>
   <div class="rifles" id="rifles"></div>
   <div class="rnav"><button id="rPrev" aria-label="Poprzedni karabin">‹</button><span id="rDots"></span><button id="rNext" aria-label="Następny karabin">›</button></div>
@@ -65,7 +65,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
     <div><label>Amunicja</label><div class="seg" id="ammoSeg"></div></div>
     <div><label>Siatka celownicza</label><div class="seg" id="retSeg"></div></div>
     <div><label>Poziom (drżenie i spust)</label><div class="seg" id="lvlSeg"><button data-v="easy">Łatwy</button><button data-v="real">Realistyczny</button><button data-v="hard">Trudny</button></div></div>
-    <div><label>Tryb</label><div class="seg" id="modeSeg"><button data-v="rand">Losowe warunki</button><button data-v="train">Trening</button></div></div>
+    <div><label>Tryb</label><div class="seg" id="modeSeg"><button data-v="rand">Losowe warunki</button><button data-v="train">Trening</button><button data-v="test">Test 6 celów</button></div><div id="recLine" style="color:var(--dim);font-size:14px;margin-top:6px"></div></div>
     <div id="train">
       <div class="sl"><span>Odległość</span><input type="range" id="tD" min="100" max="1600" step="10"><b id="tDv"></b></div>
       <div class="sl"><span>Wiatr</span><input type="range" id="tWs" min="0" max="12" step="0.5"><b id="tWsv"></b></div>
@@ -75,9 +75,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
       <div class="sl"><span>Wysokość</span><input type="range" id="tA" min="0" max="2500" step="50"><b id="tAv"></b></div>
       <div class="sl"><span>Wilgotność</span><input type="range" id="tH" min="0" max="100" step="5"><b id="tHv"></b></div>
     </div>
-    <div><label>Odległość do celu</label><div class="seg" id="distSeg"><button data-v="show">Podana</button><button data-v="hide">Szacuj z siatki</button></div></div>
+    <div id="distRow"><label>Odległość do celu</label><div class="seg" id="distSeg"><button data-v="show">Podana</button><button data-v="hide">Szacuj z siatki</button></div></div>
     <div><label>Celowanie telefonem (żyroskop)</label><div class="seg" id="gyroSeg"><button data-v="0">Wył.</button><button data-v="on">Wł.</button></div><div class="sl" id="gyroSl" style="margin-top:8px"><span>Czułość</span><input type="range" id="tGs" min="0" max="100" step="1" aria-label="Czułość celowania telefonem"><b id="tGsv"></b></div></div>
-    <div><label>Wiatr</label><div class="seg" id="windSeg"><button data-v="num">Prędkość w m/s</button><button data-v="flag">Tylko flagi</button></div></div>
+    <div id="windRow"><label>Wiatr</label><div class="seg" id="windSeg"><button data-v="num">Prędkość w m/s</button><button data-v="flag">Tylko flagi</button></div></div>
   </div>
   <button id="go">Na stanowisko</button>
   <p class="note">Dane amunicji (prędkość wylotowa, współczynnik balistyczny G7) to typowe wartości katalogowe. Każdy karabin jest przystrzelany na 100 m w warunkach standardowych (15°C, 1013 hPa). Zdjęcia: SWD – <a href="https://commons.wikimedia.org/wiki/File:SVD_Dragunov.jpg">Hokos, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pl">CC BY-SA 3.0</a> (tło usunięte, obraz odbity w poziomie); M2010 ESR – <a href="https://commons.wikimedia.org/wiki/File:XM2010.jpg">U.S. Army / PEO Soldier</a>, domena publiczna (tło usunięte); Remington 700 SPS Tactical – <a href="https://commons.wikimedia.org/wiki/File:Remington-700-SPS-Tactical.jpg">Picanox, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte); Ruger Precision Rifle – <a href="https://commons.wikimedia.org/wiki/File:Ruger_Precision_Rifle_308_Gen_1.jpg">Coati077, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte). Accuracy International AWM – <a href="https://commons.wikimedia.org/wiki/File:AWM-338-white.jpg">Vitaly V. Kuzmin, opracowanie MathKnight, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte, obraz obrócony); Barrett M82A1 – <a href="https://commons.wikimedia.org/wiki/File:Barrett-M82A1-Independence-Day-2017-IZE-048-white.jpg">MathKnight i Zachi Evenor, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a> (tło usunięte, obraz odbity i obrócony). Colt M4 – <a href="https://commons.wikimedia.org/wiki/File:M4_PEO_Soldier.jpg">U.S. Army / PEO Soldier</a>, domena publiczna (tło usunięte). Zdjęcia w jednej skali: szerokość ramki to 1500 mm.</p>
@@ -311,8 +311,31 @@ const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u
 function hash(i){const s=Math.sin(i*127.1+311.7)*43758.5453;return (s-Math.floor(s))*2-1}
 function vn(x){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return hash(i)*(1-u)+hash(i+1)*u}
 let store={};try{store=JSON.parse(localStorage.getItem('luneta')||'{}')}catch(e){}
-const cfg=Object.assign({gyro:'0',gs:50,rifle:'r700',ammo:0,dist:'show',wind:'num',ret:'mildot',mode:'rand',lvl:'real',spot:true,tr:{D:600,ws:3,wd:3,g:1,T:15,A:200,H:60}},store);
+const cfg=Object.assign({gyro:'0',gs:50,rec:{},rifle:'r700',ammo:0,dist:'show',wind:'num',ret:'mildot',mode:'rand',lvl:'real',spot:true,tr:{D:600,ws:3,wd:3,g:1,T:15,A:200,H:60}},store);
 function save(){try{localStorage.setItem('luneta',JSON.stringify(cfg))}catch(e){}}
+// ===== TEST 6 CELÓW: wspólna pula naboi, koniec po 6 trafionych celach albo po ostatnim naboju =====
+let TST=null;
+// w teście odległość zawsze do oszacowania z siatki, a wiatr tylko z flag
+const DSHOW=()=>cfg.mode!=='test'&&cfg.dist==='show',WNUM=()=>cfg.mode!=='test'&&cfg.wind==='num';
+const TEST_AMMO={easy:15,real:10,hard:5};// naboje na każdy cel, jak w zwykłej serii
+function recTxt(v){return `${v.c==null?6:v.c}/6 celów · ${v.s} strzałów (${tmF(v.t)})`}
+function tmF(t){const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+fmt(s,1)}
+function recLine(){const el=$('recLine');if(!el)return;for(const id of ['distRow','windRow'])$(id).classList.toggle('hidden',cfg.mode==='test');const r=rifle(),v=(cfg.rec||{})[r.id+'|'+cfg.lvl];
+  el.textContent=cfg.mode==='test'?`6 celów na losowych odległościach, ${TEST_AMMO[cfg.lvl]||12} naboi na każdy cel; koniec naboi na celu kończy test. Odległość szacujesz z siatki, wiatr odczytujesz z flag. Rekord (${r.name}, ten poziom): ${v?recTxt(v):'brak'}.`:''}
+function testShot(onSil){TST.shots++;
+  if(onSil){TST.hits++;if(TST.hits>=6){TST.time=(performance.now()-TST.t0)/1000;setTimeout(()=>testEnd(false),1500);return}
+    TST.k++;setTimeout(()=>{if(TST&&!TST.over&&!$('game').classList.contains('hidden')){newTarget();S.left=TEST_AMMO[cfg.lvl]||10;updHud()}},1800);return}
+  if(S.left<=0){TST.time=(performance.now()-TST.t0)/1000;setTimeout(()=>testEnd(false),3600)}}
+function testEnd(ab){if(!TST||TST.over)return;TST.over=true;
+  const ok=!ab&&TST.hits>=6,lv={easy:'łatwy',real:'realistyczny',hard:'trudny'}[cfg.lvl],key=R.id+'|'+cfg.lvl;
+  cfg.rec=cfg.rec||{};const old=cfg.rec[key];let nw=false;
+  // ranking: więcej trafionych celów, potem mniej strzałów, potem krótszy czas; liczy się też nieukończony tor (nie przerwany ręcznie)
+  if(!ab&&TST.hits>0){const r={c:TST.hits,s:TST.shots,t:Math.round((TST.time||(performance.now()-TST.t0)/1000)*10)/10},oc=old?(old.c==null?6:old.c):-1;
+    if(!old||r.c>oc||(r.c===oc&&(r.s<old.s||(r.s===old.s&&r.t<old.t)))){cfg.rec[key]=r;nw=true;save()}}
+  const rec=cfg.rec[key];
+  $('sumTxt').innerHTML=`<p>Test 6 celów · ${R.name} · poziom ${lv}</p><p style="font-size:20px;margin:6px 0;color:#1d1f17"><b>${ok?`Zaliczony: ${TST.shots} strzałów (${tmF(TST.time)})`:`Niezaliczony: ${TST.hits}/6 celów · ${TST.shots} strzałów (${tmF(TST.time||0)})`}</b></p>${nw?'<p style="color:#2f7a1f;font-size:16px"><b>Nowy rekord!</b></p>':''}<p>Rekord: ${rec?recTxt(rec):'brak'}</p>`;
+  $('sum').classList.remove('hidden')}
+
 
 // ===== RYSUNKI BRONI (SVG, wymiary w mm wg zdjęć i danych producentów) =====
 function svdSVG(r){
@@ -516,7 +539,7 @@ function renderMenu(){
   if(cfg.ammo>=r.ammo.length)cfg.ammo=0;
   $('ammoSeg').innerHTML=r.ammo.map((a,i)=>`<button data-i="${i}" aria-pressed="${i===cfg.ammo}">${a.n}<br><small style="color:var(--dim)">V0 ${a.v0} m/s · BC G7 ${String(a.bc).replace('.',',')}</small></button>`).join('');
   $('retSeg').innerHTML=r.pso?`<div style="display:flex;align-items:center;gap:12px;color:var(--dim);font-size:15px">${reticleIcon('pso')}<span>Siatka PSO-1 – stała, jak w oryginale. Bęben elewacji nastawia odległość (1–10 = 100–1000 m), bęben boczny w tysięcznych.</span></div>`:RETS.map(t=>`<button data-v="${t.id}" aria-pressed="${t.id===cfg.ret}">${reticleIcon(t.id)}${t.n}</button>`).join('');
-  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl',gyroSeg:'gyro'};gsLab();
+  const map={distSeg:'dist',windSeg:'wind',modeSeg:'mode',lvlSeg:'lvl',gyroSeg:'gyro'};gsLab();recLine();
   for(const s in map)for(const b of $(s).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[map[s]]);
   $('train').classList.toggle('hidden',cfg.mode!=='train');
   const tr=cfg.tr;$('tD').max=r.maxD;tr.D=Math.min(tr.D,r.maxD);
@@ -562,11 +585,12 @@ function startGame(){
   SHOT=null;MECH=null;
   $('menu').classList.add('hidden');$('game').classList.remove('hidden');
   $('bSol').classList.toggle('hidden',cfg.mode!=='train');$('bEnd').classList.add('hidden');
+  TST=null;if(cfg.mode==='test'){TST={k:1,hits:0,shots:0,t0:performance.now(),over:false};S.left=TEST_AMMO[cfg.lvl]||12}
   newTarget();resize();
 }
 function newTarget(){
   if(cfg.mode==='train'){const t=cfg.tr;W.D=Math.min(t.D,R.maxD);W.T=t.T;W.alt=t.A;W.p=pressureAtAlt(t.A);W.rh=t.H/100;W.ws=+t.ws;W.wd=(t.wd%12)*30;W.g=GUST[t.g].a}
-  else{const step=cfg.dist==='show'?10:1;W.D=Math.round(rnd(300,R.maxD)/step)*step;W.T=Math.round(rnd(-5,32));W.alt=Math.round(rnd(0,900)/10)*10;
+  else{const step=DSHOW()?10:1;W.D=Math.round(rnd(300,R.maxD)/step)*step;W.T=Math.round(rnd(-5,32));W.alt=Math.round(rnd(0,900)/10)*10;
     W.p=pressureAtAlt(W.alt)+rnd(-1500,1500);W.rh=Math.round(rnd(30,95))/100;W.ws=Math.round(Math.pow(Math.random(),1.2)*80)/10;W.wd=Math.random()*360;W.g=.3}
   W.air=air(W.T,W.p,W.rh);W.seed=Math.random()*1000;W.azim=Math.random()*Math.PI*2;
   W.holes=[];W.shots=[];
@@ -574,7 +598,7 @@ function newTarget(){
   W.bush.sort((a,b)=>b.d-a.d);
   W.flags=[{d:W.D*0.33,x:W.D*0.33*0.0042+1.2},{d:W.D*0.66,x:-(W.D*0.66*0.0042+1.2)},{d:W.D-30,x:2.6}];
   S.az=0;S.el=0;S.sv=null;$('spot').classList.add('hidden');$('sum').classList.add('hidden');
-  S.stats={n:0,h:0};S.left=cfg.mode==='train'?Infinity:({easy:15,real:10,hard:5}[cfg.lvl]||10);
+  S.stats={n:0,h:0};if(cfg.mode!=='test')S.left=cfg.mode==='train'?Infinity:({easy:15,real:10,hard:5}[cfg.lvl]||10);
   updHud();
 }
 // wiatr zmienny w czasie i wzdłuż toru: podmuch idzie w głąb strzelnicy
@@ -587,7 +611,7 @@ const windFnAt=t=>x=>{const v=windVec(windNow(t,x));return [v.x,v.z]};
 
 // ===== HUD =====
 function updHud(){
-  $('hDist').textContent=(cfg.dist==='show'?`Odległość ${W.D} m`:'Odległość ??? m')+(S.left!==Infinity?` · naboje ${S.left}`:'');
+  $('hDist').textContent=(DSHOW()?`Odległość ${W.D} m`:'Odległość ??? m')+(S.left!==Infinity?` · naboje ${S.left}`:'')+(cfg.mode==='test'&&TST?` · cel ${TST.k}/6`:'');
   $('hRifle').textContent=`${R.cal} · ${A.n} · zero ${R.zero} m${cfg.mode==='train'?' · TRENING':''}`;
   $('hCond').textContent=`${W.T}°C · ${Math.round(W.p/100)} hPa · wilg. ${Math.round(W.rh*100)}% · ${W.alt} m n.p.m.`;
   $('eLab').textContent=R.pso?'Nastawa':'Elewacja';$('wLab').textContent=R.pso?'Poprawka':'Wiatr';
@@ -605,7 +629,7 @@ function drawWind(t){
   c.strokeStyle='#8cc8e6';c.fillStyle='#8cc8e6';c.lineWidth=7;c.beginPath();c.moveTo(0,-50);c.lineTo(0,22);c.stroke();
   c.beginPath();c.moveTo(0,38);c.lineTo(-14,16);c.lineTo(14,16);c.fill();c.restore();
   let clock=Math.round(((w.d%360)+360)%360/30)%12;if(clock===0)clock=12;
-  $('hWind').innerHTML=cfg.wind==='num'?`<b class="cond" style="font-size:20px">${fmt(w.s)} m/s</b><br>z godz. ${clock}`:`patrz na flagi<br>z godz. ${clock}`;
+  $('hWind').innerHTML=WNUM()?`<b class="cond" style="font-size:20px">${fmt(w.s)} m/s</b><br>z godz. ${clock}`:`patrz na flagi<br>z godz. ${clock}`;
 }
 
 // ===== BĘBNY LUNETY =====
@@ -724,18 +748,21 @@ function land(t){
   if(onBoard)W.holes.push([xm,ym,onSil,Math.random()*6.28]);
   W.shots.push([xm,ym,onSil]);if(onSil)S.stats.h++;
   S.fx.push({t,az:f.iAz,el:f.iEl,hit:onBoard});
-  if(S.left<=0&&cfg.mode!=='train')setTimeout(seriesEnd,onSil?1500:3600);
+  if(cfg.mode==='test'&&TST)testShot(onSil);else if(S.left<=0&&cfg.mode!=='train')setTimeout(seriesEnd,onSil?1500:3600);
   if(onSil)setTimeout(()=>{if(!AC)return;try{if(!W.gong||W.gongD!==W.D){W.gong=synthGongData(AC.sampleRate,W.D);W.gongD=W.D}const gb=W.gong;play(toBuf([gb,gb]),1)}catch(e){console.warn('gong',e)}},W.D/W.air.c*1000);
   else if(onBoard)setTimeout(()=>burst({dur:.15,type:'lowpass',f:700,vol:.25,decay:.14}),W.D/W.air.c*1000);
   else setTimeout(()=>burst({dur:.2,type:'lowpass',f:400,vol:.2,decay:.2}),W.D/W.air.c*1000);
   const E=0.5*(A.g*6.479891e-5)*f.res.v**2;
   const u=UN(),lr=(v,a,b)=>{v=toU(v);return v>0.05?`${fmt(v)} ${u} ${a}`:v<-0.05?`${fmt(-v)} ${u} ${b}`:''};
-  const pos=[lr(f.iEl,'wysoko','nisko'),lr(f.iAz,'w prawo','w lewo')].filter(Boolean).join(', ')||'w sam środek';
+  // spotter podaje miejsce trafienia w cm/m na celu i godzinę tarczy zegara (12 = góra, 3 = prawo)
+  const ex=f.iAz*W.D/1000,ey=f.iEl*W.D/1000,dd=Math.hypot(ex,ey),dm=a=>{a=Math.abs(a);return a<1?Math.round(a*100)+' cm':fmt(a,1)+' m'};
+  let hh=Math.round(Math.atan2(ex,ey)/(Math.PI/6));hh=((hh%12)+12)%12||12;
+  const pos=dd<0.03?'w sam środek':`${dm(dd)} od środka, na godzinie ${hh} (`+[Math.abs(ey)>=0.01?dm(ey)+(ey>0?' wysoko':' nisko'):'',Math.abs(ex)>=0.01?dm(ex)+(ex>0?' w prawo':' w lewo'):''].filter(Boolean).join(', ')+')';
   const cE=-toU(f.iEl),cW=-toU(f.iAz);
   const corr=[Math.abs(cE)>=0.05?(cE>0?'góra ':'dół ')+fmt(Math.abs(cE)):'',Math.abs(cW)>=0.05?(cW>0?'prawo ':'lewo ')+fmt(Math.abs(cW)):''].filter(Boolean).join(', ');
   const cm=`${Math.round(Math.abs(ym)*100)} cm ${ym>=0?'wyżej':'niżej'}, ${Math.round(Math.abs(xm)*100)} cm ${xm>=0?'w prawo':'w lewo'} od środka.`;
   const head=onSil?`<b style="color:var(--ok)">Trafienie!</b>`:onBoard?`<b style="color:#ffd27a">W tablicę, poza sylwetką</b>`:`<b style="color:var(--bad)">Pudło</b>`;
-  $('spotTxt').innerHTML=`${head} ${onBoard?cm:''}<br>Pocisk: ${pos}.${corr&&!onSil?`<br>Popraw: <b>${corr}</b> ${u}`:''}<br><span style="color:var(--dim)">Lot ${fmt(f.res.t,2)} s · ${Math.round(f.res.v)} m/s · ${Math.round(E)} J · trafienia ${S.stats.h}/${S.stats.n}</span>`;
+  $('spotTxt').innerHTML=`${head}<br>Pocisk: ${pos}.<br><span style="color:var(--dim)">Lot ${fmt(f.res.t,2)} s · ${Math.round(f.res.v)} m/s · ${Math.round(E)} J · trafienia ${S.stats.h}/${S.stats.n}</span>`;
   if(cfg.spot){$('spot').classList.remove('hidden');drawSpot()}
 }
 // sylwetka popiersia 50×50 cm na tablicy 60×60 cm; jednostki cm, y w dół, (0,0) = punkt celowania
@@ -760,12 +787,13 @@ function drawSpot(){
   c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(0,0,0,.6)';c.font='600 18px Barlow,sans-serif';c.textAlign='left';c.fillText(`kratka ${step} cm`,8,22);
 }
 function seriesEnd(){
+  if(cfg.mode==='test'&&TST){testEnd(true);return}
   const n=S.stats.n,h=S.stats.h,lv={easy:'łatwy',real:'realistyczny',hard:'trudny'}[cfg.lvl];
   $('sumTxt').innerHTML=`<p>${cfg.mode==='train'?'Trening':'Poziom '+lv}, ${R.cal}.</p><table>
    <tr><td style="text-align:left">Trafienia</td><td><b>${h} / ${n}</b></td></tr>
    <tr><td style="text-align:left">Skuteczność</td><td><b>${n?Math.round(100*h/n):0}%</b></td></tr>
    <tr><td style="text-align:left">Pierwszy strzał</td><td><b>${W.shots[0]&&W.shots[0][2]?'trafiony':'pudło'}</b></td></tr>
-   <tr><td style="text-align:left">${cfg.dist==='show'?'Odległość':'Odległość (była ukryta)'}</td><td><b>${W.D} m</b></td></tr>
+   <tr><td style="text-align:left">${DSHOW()?'Odległość':'Odległość (była ukryta)'}</td><td><b>${W.D} m</b></td></tr>
    <tr><td style="text-align:left">Warunki</td><td>${W.T}°C · ${Math.round(W.p/100)} hPa · wiatr ${fmt(W.ws)} m/s</td></tr></table>`;
   $('sum').classList.remove('hidden');
 }
@@ -999,7 +1027,7 @@ $('spot').addEventListener('click',()=>$('spot').classList.add('hidden'));
 function updSpotBtn(){const b=$('bSpot');b.setAttribute('aria-pressed',cfg.spot);b.textContent='Spotter: '+(cfg.spot?'wł.':'wył.')}
 $('bSpot').addEventListener('click',()=>{cfg.spot=!cfg.spot;save();updSpotBtn();if(!cfg.spot)$('spot').classList.add('hidden')});updSpotBtn();
 $('bCenter').addEventListener('click',()=>{S.az=0;S.el=0;GY.ref=null});
-$('bNew').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sNew').addEventListener('click',newTarget);$('bEnd').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sMenu').addEventListener('click',goMenu);
+$('bNew').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sNew').addEventListener('click',()=>{if(cfg.mode==='test')startGame();else newTarget()});$('bEnd').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sMenu').addEventListener('click',goMenu);
 $('bSol').addEventListener('click',solution);$('sClose').addEventListener('click',()=>$('sol').classList.add('hidden'));
 $('bMenu').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});
 function goMenu(){$('sum').classList.add('hidden');$('game').classList.add('hidden');$('menu').classList.remove('hidden');renderMenu()}
