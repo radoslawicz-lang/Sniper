@@ -978,7 +978,7 @@ addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=
   const th=(((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
   const p=rx*c-ry*s,y=rx*s+ry*c,pp=GY.fp,py=GY.fy;
   GY.fp+=(p-GY.fp)*.4;GY.fy+=(y-GY.fy)*.4;// lekkie wygładzenie szumu czujnika
-  const k=17.7778*(+cfg.gyro)*Math.min(1,2/S.zoom);// stopnie telefonu → tysięczne celownika
+  const k=17.7778*(+cfg.gyro)*0.25*Math.min(1,2/S.zoom);// stopnie telefonu → tysięczne celownika
   S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
