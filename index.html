@@ -72,7 +72,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .note{color:var(--dim);font-size:13px;margin-top:14px;max-width:640px}
 </style>
 <section id="menu">
-  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Wersja 11.12, 20:05</p>
+  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Wersja 11.12, 20:25</p>
   <p class="sub">Strzelanie długodystansowe z dwójnogu. Wybierz karabin, amunicję i siatkę, odczytaj warunki, nastaw bębny albo weź poprawkę na siatce i złap moment strzału.</p>
   <div class="rifles" id="rifles"></div>
   <div class="rnav"><button id="rPrev" aria-label="Poprzedni karabin">‹</button><span id="rDots"></span><button id="rNext" aria-label="Następny karabin">›</button></div>
@@ -714,6 +714,7 @@ const fovNow=()=>R.fov||350/S.zoom;
 // dług tlenowy po zbyt długim wstrzymaniu oddechu: maks. 7 s ciężkiego łapania powietrza
 // oddech: maks. 20 s wstrzymania, zmęczenie od 9 s, rozmazanie od 12 s; szybki powrót (maks. 3,5 s łapania powietrza)
 const RMAX=3.5,TMAX=20,FAT0=9,HYP0=12;
+const BLR=document.createElement('canvas');
 function hypoxia(){if(S.breathHold)return Math.min(1,Math.max(0,(S.holdT-HYP0)/(TMAX-HYP0)))*0.85;return Math.min(1,S.recover/RMAX*1.15)}
 function releaseBreath(){if(S.breathHold){S.breathHold=false;if(S.holdT>FAT0)S.recover=Math.min(RMAX,(S.holdT-FAT0)*0.4)}$('breath').classList.remove('on')}
 // każdy stopień powiększenia ponad minimum lunety: +2% drżenia i +2% czułości (5→25×: +40%, 1→6×: +10%)
@@ -951,7 +952,7 @@ function draw(t,dt){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);
   const ds=t-S.lastShot;if(ds>=0&&ds<0.3){const a=(1-ds/0.3)*R.recoil*2.2;ctx.translate((Math.random()-.5)*a,(Math.random()-.5)*a)}
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,SC.r,0,7);ctx.clip();
-  const hx=hypoxia();if(hx>0.01)ctx.filter=`blur(${(hx*5).toFixed(2)}px)`;
+  const hx=hypoxia();
   const L=cx-SC.r,Rr=cx+SC.r,T=cy-SC.r,B=cy+SC.r,hy=Y(-e0);
   let g=ctx.createLinearGradient(0,T,0,hy);g.addColorStop(0,'#7fa6c9');g.addColorStop(1,rgb(SKY));ctx.fillStyle=g;ctx.fillRect(L,T,2*SC.r,Math.max(0,hy-T)+1);
   const ridge=(d,base,amp,sc,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(L,B);for(let px=L;px<=Rr+4;px+=4){const az=camAz+(px-SC.x)/k,lat=az*d/1000;ctx.lineTo(px,Y(elAt(base+amp*(0.6*vn(lat*sc)+0.4*vn(lat*sc*3.1+9)+0.15*vn(lat*sc*11)),d)))}ctx.lineTo(Rr,B);ctx.fill()};
@@ -985,7 +986,13 @@ function draw(t,dt){
     ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(SC.x-SC.r,SC.y);ctx.lineTo(SC.x+SC.r,SC.y);ctx.moveTo(SC.x,SC.y-SC.r);ctx.lineTo(SC.x,SC.y+SC.r);ctx.stroke();
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(SC.x-62,SC.y-SC.r*0.78,124,24);ctx.fillStyle='#ffd2ad';ctx.font='600 15px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText('WIDOK SPOTTERA',SC.x,SC.y-SC.r*0.78+17)}
   else drawReticle(cx,cy,k,SC.r);
-  ctx.filter='none';
+  if(hx>0.02){// rozmycie przez zmniejszenie i powiększenie obrazu (filtr blur przeglądarki zawieszał telefony)
+    const x0=Math.max(0,Math.floor((cx-SC.r)*DPR)),y0=Math.max(0,Math.floor((cy-SC.r)*DPR)),x1=Math.min(cv.width,Math.ceil((cx+SC.r)*DPR)),y1=Math.min(cv.height,Math.ceil((cy+SC.r)*DPR));
+    const sw=x1-x0,sh=y1-y0;
+    if(sw>8&&sh>8){const f=1/(1+hx*9),w=Math.max(6,Math.round(sw*f)),hh=Math.max(6,Math.round(sh*f));
+      if(BLR.width<w||BLR.height<hh){BLR.width=Math.max(w,BLR.width);BLR.height=Math.max(hh,BLR.height)}
+      const bx=BLR.getContext('2d');bx.imageSmoothingEnabled=true;bx.clearRect(0,0,w,hh);bx.drawImage(cv,x0,y0,sw,sh,0,0,w,hh);
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.globalAlpha=Math.min(1,0.35+hx);ctx.drawImage(BLR,0,0,w,hh,x0,y0,sw,sh);ctx.restore()}}
   if(hx>0.01){// widzenie tunelowe i ciemnienie, pulsujące z tętnem
     const pul=0.9+0.1*Math.sin(t*2*Math.PI*1.7),gd=ctx.createRadialGradient(cx,cy,SC.r*Math.max(0.05,0.75-0.6*hx),cx,cy,SC.r*(1-0.15*hx));
     gd.addColorStop(0,`rgba(0,0,0,${(0.45*hx*pul).toFixed(3)})`);gd.addColorStop(1,`rgba(0,0,0,${Math.min(0.98,0.6+0.4*hx).toFixed(3)})`);
