@@ -1031,13 +1031,12 @@ function buzz(ms){try{if(navigator.vibrate&&navigator.vibrate(ms))return}catch(e
   try{if(!HAP){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);HAP=l}HAP.click()}catch(e){}}
 function fireV(t){const b=S.pend;fire(t);if(!navigator.vibrate&&!b&&S.pend)buzz(0)}// iPhone: impuls musi paść w geście użytkownika
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fireV(performance.now()/1000)});
-// celowanie telefonem: całkowanie prędkości obrotu z żyroskopu (devicemotion), z uwzględnieniem orientacji ekranu
 // celowanie telefonem: orientacja telefonu względem pozycji odniesienia (kwaterniony, działa w każdym ułożeniu:
 // płasko, na skos, pionowo, poziomo). Pozycja odniesienia = chwila wejścia na stanowisko albo przycisk „Środek”.
-const GY={on:false,seen:0,ref:null,fp:0,fy:0,ok:'wait',mot:0,lt:0,bx:0,by:0,bz:0,t0:0,p:0,y:0};// ok: wait | yes | no (no = celowanie palcem)
+const GY={on:false,seen:0,ref:null,fp:0,fy:0,ok:'wait',mot:0,lt:0,bz:0,dz:0,pq:null,pt:0,t0:0,sv:0};// ok: wait | yes | no (no = celowanie palcem)
 function gyroNo(why){if(GY.ok==='yes')return;GY.ok='no';toast(why+' Celujesz przesuwając lunetę palcem.')}
-function gyroStart(){GY.on=true;GY.seen=0;GY.ref=null;GY.t0=performance.now();GY.lt=0;GY.p=GY.y=GY.fp=GY.fy=0;
-  if(cfg.gb&&cfg.gb.length===3&&cfg.gb.every(v=>isFinite(v)&&Math.abs(v)<3))[GY.bx,GY.by,GY.bz]=cfg.gb;// dryf zmierzony przy poprzedniej grzeif(GY.ok!=='yes')GY.ok='wait';
+function gyroStart(){GY.on=true;GY.seen=0;GY.ref=null;GY.t0=performance.now();GY.lt=0;GY.pq=null;GY.fp=GY.fy=0;
+  if(isFinite(cfg.gbz)&&Math.abs(cfg.gbz)<3)GY.bz=cfg.gbz;// dryf zmierzony przy poprzedniej grzeif(GY.ok!=='yes')GY.ok='wait';
   if(!('DeviceOrientationEvent' in window)){gyroNo('Ten telefon albo przeglądarka nie ma czujników ruchu.');return}
   // iPhone: zgoda na czujniki musi paść w geście użytkownika (kliknięcie „Na stanowisko”)
   for(const D of [window.DeviceOrientationEvent,window.DeviceMotionEvent])try{if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(e){}
@@ -1046,8 +1045,22 @@ function gyroStart(){GY.on=true;GY.seen=0;GY.ref=null;GY.t0=performance.now();GY
 const qMul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
 const qAx=(ax,deg)=>{const h=deg*Math.PI/360,s=Math.sin(h);return [Math.cos(h),ax===0?s:0,ax===1?s:0,ax===2?s:0]};
 addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=1;if(GY.ok==='no'){drag=null;const t=$('toast');if(t)t.remove();toast('Czujniki ruchu działają – celujesz ruchem telefonu.')}GY.ok='yes';
-  if(GY.mot||!R||$('game').classList.contains('hidden'))return;
-  const q=qMul(qMul(qAx(2,e.alpha||0),qAx(0,e.beta)),qAx(1,e.gamma||0));
+  let q=qMul(qMul(qAx(2,e.alpha||0),qAx(0,e.beta)),qAx(1,e.gamma||0));
+  // Usuwanie dryfu: Android bez kompasu powoli „obraca” orientację wokół pionu. Prędkość obrotu wokół pionu,
+  // gdy telefon prawie stoi (< 2,5°/s), to dryf – gra ją mierzy i odwraca. Osie ruchu zostają te same co wcześniej.
+  const now=performance.now();
+  if(GY.lt){const dt=Math.min(0.1,(now-GY.lt)/1000);GY.dz+=GY.bz*dt}
+  GY.lt=now;
+  // pomiar prędkości obrotu wokół pionu z odcinków ~0,5 s (pojedyncze odczyty są zbyt zaszumione)
+  if(!GY.pq){GY.pq=q;GY.pt=now}
+  else if(now-GY.pt>=500){const dt=(now-GY.pt)/1000;let w=qMul(q,[GY.pq[0],-GY.pq[1],-GY.pq[2],-GY.pq[3]]);if(w[0]<0)w=w.map(v=>-v);
+    const ww=Math.min(1,w[0]),sn=Math.sqrt(1-ww*ww),f=sn>1e-6?2*Math.acos(ww)*180/Math.PI/sn/dt:0;
+    const ox=w[1]*f,oy=w[2]*f,oz=w[3]*f;
+    if(Math.hypot(ox,oy,oz-GY.bz)<2){const a=Math.min(1,dt/((now-GY.t0)<4000?0.8:8));GY.bz+=(oz-GY.bz)*a;
+      if(now-GY.sv>5000){GY.sv=now;cfg.gbz=+GY.bz.toFixed(4);save()}}
+    GY.pq=q;GY.pt=now}
+  q=qMul(qAx(2,-GY.dz),q);
+  if(!R||$('game').classList.contains('hidden'))return;
   if(!GY.ref){GY.ref=q;GY.fp=0;GY.fy=0;return}
   const r=GY.ref;let d=qMul([r[0],-r[1],-r[2],-r[3]],q);if(d[0]<0)d=d.map(v=>-v);
   const w=Math.min(1,d[0]),sn=Math.sqrt(1-w*w),f=sn>1e-6?2*Math.acos(w)*180/Math.PI/sn:0;// obrót w stopniach, osie telefonu z chwili odniesienia
@@ -1056,22 +1069,6 @@ addEventListener('deviceorientation',e=>{if(!GY.on||e.beta==null)return;GY.seen=
   const p=rx*c-ry*s,y=rx*s+ry*c,pp=GY.fp,py=GY.fy;
   GY.fp+=(p-GY.fp)*.12;GY.fy+=(y-GY.fy)*.12;// mocniejsze wygładzenie szumu czujnika i drżenia ręki
   const k=17.7778*gyroK()*0.25*Math.min(1,2/S.zoom)*zMul();// stopnie telefonu → tysięczne celownika
-  S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
-// Główna metoda: surowa prędkość obrotu z żyroskopu + automatyczne usuwanie dryfu (biasu).
-// Gdy telefon jest prawie nieruchomy (|ω| < 2,5°/s), średnia prędkość to dryf czujnika – gra ją mierzy (stała czasowa 8 s,
-// na starcie 1,5 s) i odejmuje. Dzięki temu celownik nie płynie, niezależnie od pochylenia telefonu.
-addEventListener('devicemotion',e=>{const rr=e.rotationRate;if(!GY.on||!rr||rr.beta==null||rr.gamma==null)return;
-  GY.seen=1;if(GY.ok==='no'){drag=null;const t=$('toast');if(t)t.remove();toast('Czujniki ruchu działają – celujesz ruchem telefonu.')}GY.ok='yes';GY.mot=1;
-  const now=performance.now(),dt=GY.lt?Math.min(0.1,Math.max(0,(now-GY.lt)/1000)):0;GY.lt=now;if(!dt)return;
-  const wx=rr.beta,wy=rr.gamma,wz=rr.alpha||0;
-  const ux=wx-GY.bx,uy=wy-GY.by,uz=wz-GY.bz;
-  if(Math.hypot(ux,uy,uz)<2.5){const a=Math.min(1,dt/((now-GY.t0)<3000?0.6:8));GY.bx+=(wx-GY.bx)*a;GY.by+=(wy-GY.by)*a;GY.bz+=(wz-GY.bz)*a;
-    if(now-(GY.sv||0)>5000){GY.sv=now;cfg.gb=[GY.bx,GY.by,GY.bz].map(v=>+v.toFixed(4));save()}}
-  if(!R||$('game').classList.contains('hidden'))return;
-  const th=(((screen.orientation&&screen.orientation.angle)||window.orientation||0))*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
-  GY.p+=(ux*c-uy*s)*dt;GY.y+=(ux*s+uy*c)*dt;
-  const pp=GY.fp,py=GY.fy;GY.fp+=(GY.p-GY.fp)*.12;GY.fy+=(GY.y-GY.fy)*.12;
-  const k=17.7778*gyroK()*0.25*Math.min(1,2/S.zoom)*zMul();
   S.az-=(GY.fy-py)*k;S.el+=(GY.fp-pp)*k});
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.style.cssText='position:absolute;left:50%;top:38%;transform:translateX(-50%);width:min(90vw,420px);background:rgba(20,23,15,.95);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px;font-size:14px;z-index:5;cursor:pointer';d.addEventListener('click',()=>d.remove());$('game').appendChild(d)}d.textContent=t+' (stuknij, by zamknąć)';setTimeout(()=>{if(d.isConnected)d.remove()},7000)}
 addEventListener('keydown',e=>{if(!R||$('game').classList.contains('hidden'))return;if(e.code==='Space'){e.preventDefault();fireV(performance.now()/1000)}
@@ -1086,7 +1083,7 @@ cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercance
 $('spot').addEventListener('click',()=>$('spot').classList.add('hidden'));
 function updSpotBtn(){const b=$('bSpot');b.setAttribute('aria-pressed',cfg.spot);b.textContent='Spotter: '+(cfg.spot?'wł.':'wył.')}
 $('bSpot').addEventListener('click',()=>{cfg.spot=!cfg.spot;save();updSpotBtn();if(!cfg.spot)$('spot').classList.add('hidden')});updSpotBtn();
-$('bCenter').addEventListener('click',()=>{S.az=0;S.el=0;GY.ref=null;GY.p=GY.y=GY.fp=GY.fy=0});
+$('bCenter').addEventListener('click',()=>{S.az=0;S.el=0;GY.ref=null;GY.fp=GY.fy=0});
 $('bNew').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sNew').addEventListener('click',()=>{if(cfg.mode==='test')startGame();else newTarget()});$('bEnd').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});$('sMenu').addEventListener('click',goMenu);
 $('bSol').addEventListener('click',solution);$('sClose').addEventListener('click',()=>$('sol').classList.add('hidden'));
 $('bMenu').addEventListener('click',()=>{if(!S.inFlight&&!S.pend)seriesEnd()});
