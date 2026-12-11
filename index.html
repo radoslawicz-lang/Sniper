@@ -67,11 +67,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sl{display:grid;grid-template-columns:7em minmax(0,1fr) 6.8em;align-items:center;gap:8px;font-size:15px}
 .sl b{text-align:right;font-family:"Barlow Condensed",sans-serif;font-size:18px;white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+#ghLink{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--acc);border-radius:16px;color:#ffd2ad;text-decoration:none;font:600 14px Barlow,sans-serif}
 #go{background:var(--acc);color:#1a1006;border:0;font-weight:700;font-size:20px;padding:0 28px;min-height:54px;font-family:"Barlow Condensed",sans-serif;width:100%;max-width:640px}
 .note{color:var(--dim);font-size:13px;margin-top:14px;max-width:640px}
 </style>
 <section id="menu">
-  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px">Wersja 10.12, 17:20</p>
+  <h1>Snajper - test</h1><p class="sub" style="margin:-2px 0 6px;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Wersja 11.12, 20:05</p>
   <p class="sub">Strzelanie długodystansowe z dwójnogu. Wybierz karabin, amunicję i siatkę, odczytaj warunki, nastaw bębny albo weź poprawkę na siatce i złap moment strzału.</p>
   <div class="rifles" id="rifles"></div>
   <div class="rnav"><button id="rPrev" aria-label="Poprzedni karabin">‹</button><span id="rDots"></span><button id="rNext" aria-label="Następny karabin">›</button></div>
@@ -94,6 +95,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
     <div id="windRow"><label>Wiatr</label><div class="seg" id="windSeg"><button data-v="num">Prędkość w m/s</button><button data-v="flag">Tylko flagi</button></div></div>
   </div>
   <button id="go">Na stanowisko</button>
+  <div style="max-width:640px;margin-top:12px;display:flex;justify-content:center"><a id="ghLink" href="https://radoslawicz-lang.github.io/Sniper/" target="_blank" rel="noopener">Najnowsza wersja z GitHuba</a></div>
   <p class="note">Dane amunicji (prędkość wylotowa, współczynnik balistyczny G7) to typowe wartości katalogowe. Każdy karabin jest przystrzelany na 100 m w warunkach standardowych (15°C, 1013 hPa). Zdjęcia: SWD – <a href="https://commons.wikimedia.org/wiki/File:SVD_Dragunov.jpg">Hokos, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pl">CC BY-SA 3.0</a> (tło usunięte, obraz odbity w poziomie); M2010 ESR – <a href="https://commons.wikimedia.org/wiki/File:XM2010.jpg">U.S. Army / PEO Soldier</a>, domena publiczna (tło usunięte); Remington 700 SPS Tactical – <a href="https://commons.wikimedia.org/wiki/File:Remington-700-SPS-Tactical.jpg">Picanox, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte); Ruger Precision Rifle – <a href="https://commons.wikimedia.org/wiki/File:Ruger_Precision_Rifle_308_Gen_1.jpg">Coati077, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte). Accuracy International AWM – <a href="https://commons.wikimedia.org/wiki/File:AWM-338-white.jpg">Vitaly V. Kuzmin, opracowanie MathKnight, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a> (tło usunięte, obraz obrócony); Barrett M82A1 – <a href="https://commons.wikimedia.org/wiki/File:Barrett-M82A1-Independence-Day-2017-IZE-048-white.jpg">MathKnight i Zachi Evenor, Wikimedia Commons</a>, licencja <a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a> (tło usunięte, obraz odbity i obrócony). Colt M4 – <a href="https://commons.wikimedia.org/wiki/File:M4_PEO_Soldier.jpg">U.S. Army / PEO Soldier</a>, domena publiczna (tło usunięte). Zdjęcia w jednej skali: szerokość ramki to 1500 mm.</p>
 </section>
 
@@ -850,7 +852,8 @@ const tc=document.createElement('canvas'),tx=tc.getContext('2d');
 function resize(){
   DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
   const top=$('top').getBoundingClientRect().bottom,bot=$('bot').getBoundingClientRect().top;
-  const h=Math.max(160,bot-top-16);SC.r=Math.min(VW*0.44,h/2);SC.x=VW/2;SC.y=top+(bot-top)/2;
+  const BAR=52;// miejsce pod lunetą na pasek oddechu, żeby nie zasłaniały go przyciski
+  const h=Math.max(160,bot-top-16-BAR);SC.r=Math.min(VW*0.44,h/2);SC.x=VW/2;SC.y=top+(bot-top-BAR)/2;
   $('spot').style.bottom=(VH-bot+6)+'px';updHud();
 }
 addEventListener('resize',()=>{if(R)resize()});
@@ -1100,12 +1103,19 @@ $('bDope').addEventListener('click',()=>{
 $('dClose').addEventListener('click',()=>$('dope').classList.add('hidden'));
 if(!RIFLES.some(r=>r.id===cfg.rifle)){cfg.rifle=RIFLES[0].id;cfg.ammo=0}
 renderCards();renderMenu();
+{const GH='https://radoslawicz-lang.github.io/Sniper/',a=$('ghLink');
+ const onGH=/github\.io$/i.test(location.hostname);
+ const fresh=()=>GH+'?v='+Date.now();
+ if(onGH){a.textContent='Wczytaj najnowszą wersję';a.removeAttribute('target');a.addEventListener('click',e=>{e.preventDefault();location.replace(fresh())})}
+ else{a.href=fresh();a.addEventListener('pointerdown',()=>{a.href=fresh()})}}
+
 requestAnimationFrame(()=>{const box=$('rifles'),c=[...box.children].find(b=>b.dataset.id===cfg.rifle);if(c)box.scrollLeft=c.offsetLeft-box.offsetLeft});
 {const done=()=>{const l=$('load');if(l&&!l.classList.contains('out')){l.classList.add('out');setTimeout(()=>l.remove(),400)}};
  try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(done))}catch(e){done()}
  setTimeout(done,2500)}
 
 }
+
 </script>
 </body>
 </html>
